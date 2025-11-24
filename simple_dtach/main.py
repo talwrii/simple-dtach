@@ -26,24 +26,38 @@ def list_sessions():
     else:
         print("No active sessions")
 
-def attach_or_create_session(session_name, command=None):
+def attach_or_create_session(session_name, command=None, debug=False):
     """Attach to existing session or create new one"""
     session_dir = get_session_dir()
     session_dir.mkdir(parents=True, exist_ok=True)
     socket_path = session_dir / session_name
     
+    if debug:
+        print(f"Debug: Session directory: {session_dir}")
+        print(f"Debug: Socket path: {socket_path}")
+        print(f"Debug: Socket exists: {socket_path.exists()}")
+    
     if command:
         # Create/attach with specific command
-        print(f"Starting '{session_name}' with command: {' '.join(command)}")
-        subprocess.run(['dtach', '-A', str(socket_path)] + command)
+        cmd_list = ['dtach', '-A', str(socket_path), '-e', '^T'] + command
+        print(f"Starting '{session_name}' with command: {' '.join(command)} (Ctrl+T to detach)")
+        if debug:
+            print(f"Debug: Running command: {' '.join(cmd_list)}")
+        subprocess.run(cmd_list)
     else:
         # Just attach or create with bash
         if socket_path.exists():
-            print(f"Attaching to '{session_name}'... (Ctrl+\\ to detach)")
-            subprocess.run(['dtach', '-a', str(socket_path)])
+            cmd_list = ['dtach', '-a', str(socket_path), '-e', '^T']
+            print(f"Attaching to '{session_name}'... (Ctrl+T to detach)")
+            if debug:
+                print(f"Debug: Running command: {' '.join(cmd_list)}")
+            subprocess.run(cmd_list)
         else:
-            print(f"Session '{session_name}' doesn't exist. Creating with bash...")
-            subprocess.run(['dtach', '-A', str(socket_path), 'bash'])
+            cmd_list = ['dtach', '-A', str(socket_path), '-e', '^T', 'bash']
+            print(f"Session '{session_name}' doesn't exist. Creating with bash... (Ctrl+T to detach)")
+            if debug:
+                print(f"Debug: Running command: {' '.join(cmd_list)}")
+            subprocess.run(cmd_list)
 
 def main():
     parser = argparse.ArgumentParser(
@@ -52,14 +66,15 @@ def main():
         epilog="""
 Examples:
   sdetach                           - attach to 'default' session (creates if needed)
-  sdetach lyrics                    - attach to 'lyrics' session (creates if needed)
-  sdetach lyrics python server.py  - create 'lyrics' session running server
+  sdetach --name lyrics             - attach to 'lyrics' session (creates if needed)
+  sdetach -n server python app.py   - create 'server' session running python app.py
   sdetach --list                    - show active sessions  
         """
     )
     
     parser.add_argument('--list', '-l', action='store_true', help='List active sessions')
-    parser.add_argument('session', nargs='?', help='Session name (default: "default")')
+    parser.add_argument('--name', '-n', help='Session name (default: "default")')
+    parser.add_argument('--debug', '-d', action='store_true', help='Show debug output including exact commands')
     parser.add_argument('command', nargs='*', help='Command to run in session')
     
     if len(sys.argv) == 1:
@@ -72,9 +87,9 @@ Examples:
     if args.list:
         list_sessions()
     else:
-        session_name = args.session or 'default'
+        session_name = args.name or 'default'
         command = args.command if args.command else None
-        attach_or_create_session(session_name, command)
+        attach_or_create_session(session_name, command, args.debug)
 
 if __name__ == '__main__':
     main()
