@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "simple-dtach"
-version = "1.0.0"
+version = "1.1.0"
 description = "A convenience wrapper around dtach. Detach and reattach to processes."
 readme = "README.md"
 license = "MIT"
